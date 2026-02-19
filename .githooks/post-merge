@@ -1,0 +1,28 @@
+#!/bin/bash
+# post-merge hook — cleanup reminders and logging
+# Per GIT-MEMORY-PROTOCOL.md Section 4
+
+# Detect if this was a branch merge (not a fast-forward pull)
+if [ -f .git/MERGE_MSG ]; then
+  MERGE_MSG=$(cat .git/MERGE_MSG)
+  SOURCE_BRANCH=$(echo "$MERGE_MSG" | grep -oE "branch '[^']+'" | sed "s/branch '//;s/'//")
+
+  if [ -n "$SOURCE_BRANCH" ]; then
+    echo ""
+    echo "✅ Merged '$SOURCE_BRANCH' into main."
+    echo ""
+    echo "🧹 Cleanup reminders:"
+    echo "   1. Delete the branch:  git branch -d $SOURCE_BRANCH"
+    echo "   2. Push deletion:      git push origin --delete $SOURCE_BRANCH"
+    echo ""
+
+    # Log to daily memory file
+    TODAY=$(date +%Y-%m-%d)
+    MEMORY_FILE="/Users/heavydropllc/.openclaw/workspace/memory/$TODAY.md"
+    if [ -f "$MEMORY_FILE" ]; then
+      echo "" >> "$MEMORY_FILE"
+      echo "## Vault Merge: $SOURCE_BRANCH → main ($(date +%H:%M))" >> "$MEMORY_FILE"
+      echo "- Branch merged and ready for cleanup" >> "$MEMORY_FILE"
+    fi
+  fi
+fi

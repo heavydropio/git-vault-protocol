@@ -1,0 +1,33 @@
+#!/bin/bash
+# commit-msg hook — enforces type(scope): description format
+# Per GIT-MEMORY-PROTOCOL.md Section 2
+
+MSG=$(head -1 "$1")
+
+# Allow merge commits
+if echo "$MSG" | grep -qE "^Merge "; then
+  exit 0
+fi
+
+# Valid types from the protocol
+VALID_TYPES="add|update|distill|archive|link|fix|merge-prep"
+
+# Pattern: type(scope): description (at least 5 chars)
+if ! echo "$MSG" | grep -qE "^($VALID_TYPES)\([a-z0-9._-]+\): .{5,}"; then
+  echo ""
+  echo "❌ Commit message rejected."
+  echo ""
+  echo "Required format: type(scope): description"
+  echo ""
+  echo "  Types:  add | update | distill | archive | link | fix | merge-prep"
+  echo "  Scope:  00-dash | 10-ops | 20-fin | 30-proj | 40-people | 50-dec | 60-ref | 70-arch | 90-sage | vault"
+  echo ""
+  echo "  Examples:"
+  echo "    add(60-ref): LLM token limits comparison"
+  echo "    update(10-ops): vendor review schedule for Q2"
+  echo "    merge-prep(research/vendor-analysis): removed draft scaffold"
+  echo ""
+  echo "  Your message: $MSG"
+  echo ""
+  exit 1
+fi

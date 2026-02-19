@@ -1,0 +1,60 @@
+#!/bin/bash
+# pre-merge-commit hook — enforces consolidation checklist before merge to main
+# Per GIT-MEMORY-PROTOCOL.md Section 4
+
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+
+# Only enforce on merges INTO main
+if [ "$CURRENT_BRANCH" != "main" ]; then
+  exit 0
+fi
+
+MERGE_HEAD=$(cat .git/MERGE_HEAD 2>/dev/null)
+if [ -z "$MERGE_HEAD" ]; then
+  exit 0
+fi
+
+SOURCE_BRANCH=$(git log --oneline "$MERGE_HEAD" -1 --format="%D" | grep -oE '[a-z]+/[a-z0-9-]+' | head -1)
+ERRORS=0
+
+echo ""
+echo "🔍 Pre-merge checklist (merging into main)..."
+echo ""
+
+# Check 1: No TODO/TBD/FIXME in changed files
+DIRTY_FILES=$(git diff --cached --name-only | xargs grep -liE '\bTODO\b|\bTBD\b|\bFIXME\b|\bHACK\b' 2>/dev/null)
+if [ -n "$DIRTY_FILES" ]; then
+  echo "⚠️  Placeholder text found in:"
+  echo "$DIRTY_FILES" | sed 's/^/   /'
+  echo "   Remove TODO/TBD/FIXME/HACK before merging to main."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# Check 2: Look for merge-prep commit on the incoming branch
+HAS_MERGE_PREP=$(git log main.."$MERGE_HEAD" --oneline | grep -c "merge-prep")
+if [ "$HAS_MERGE_PREP" -eq 0 ]; then
+  echo "⚠️  No merge-prep commit found on source branch."
+  echo "   Protocol requires a merge-prep commit confirming cleanup is done."
+  echo "   Run: git commit --allow-empty -m 'merge-prep(branch): cleaned up scaffolding'"
+  ERRORS=$((ERRORS + 1))
+fi
+
+# Check 3: Check if any MOC in 00-dashboard was touched
+MOC_UPDATED=$(git diff --cached --name-only | grep -c "^00-dashboard/")
+if [ "$MOC_UPDATED" -eq 0 ]; then
+  echo "⚠️  No files in 00-dashboard/ were updated."
+  echo "   Consider updating relevant MOC(s) before merging."
+  # Warning only, not a blocker
+fi
+
+if [ "$ERRORS" -gt 0 ]; then
+  echo ""
+  echo "❌ Merge blocked — $ERRORS issue(s) found. Fix and retry."
+  echo "   To bypass (emergency only): git merge --no-verify"
+  echo ""
+  exit 1
+fi
+
+echo "✅ Pre-merge checklist passed."
+echo ""
+exit 0
