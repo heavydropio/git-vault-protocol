@@ -1,6 +1,6 @@
 # Git-Managed Obsidian Vault — Adaptable Template
 
-**Version:** 1.0 | **Purpose:** Reusable git workflow for any Obsidian vault project
+**Version:** 1.1 | **Purpose:** Reusable git workflow for any Obsidian vault project
 
 > Fork this template for each new vault. Fill in the blanks, delete what doesn't apply.
 
@@ -18,7 +18,197 @@
 
 ---
 
-## 2. Folder Structure
+## 2. YAML Frontmatter Standard
+
+Every note in the vault should include YAML frontmatter between `---` fences at the top of the file. This makes notes machine-readable, queryable (via Dataview or scripts), and self-documenting.
+
+### Core Fields (all note types)
+
+```yaml
+---
+title: Note Title
+created: 2026-02-19
+updated: 2026-02-19
+type: reference          # see type list below
+status: active           # see status list below
+tags: [tag1, tag2]
+---
+```
+
+### Field Definitions
+
+| Field | Required | Description |
+|---|---|---|
+| `title` | Yes | Human-readable note title |
+| `created` | Yes | Date created (YYYY-MM-DD) |
+| `updated` | Yes | Date last meaningfully updated |
+| `type` | Yes | Note type — determines which extra fields apply |
+| `status` | Yes | Lifecycle stage of this note |
+| `tags` | Recommended | Array of topic tags for cross-cutting queries |
+
+### Note Types
+
+Choose the type that best fits the note's purpose. Each type has optional extra fields.
+
+| Type | Use For | Extra Fields |
+|---|---|---|
+| `reference` | Research findings, distilled knowledge | `source`, `confidence` |
+| `decision` | Decisions made with context | `decided_by`, `revisit_date` |
+| `project` | Project overviews and trackers | `branch`, `phase`, `owner` |
+| `process` | Repeatable procedures, SOPs | `frequency`, `last_run` |
+| `log` | Daily logs, meeting notes, records | `participants` |
+| `person` | Contact/people profiles | `role`, `org`, `contact` |
+| `financial` | Budgets, receipts, invoices | `amount`, `currency`, `vendor` |
+| `draft` | Work-in-progress writing | `branch`, `target_date`, `audience` |
+| `index` | MOCs, dashboards, navigation | _(none — keep lean)_ |
+| `archive` | Retired content preserved for reference | `archived_date`, `archive_reason` |
+
+### Status Values
+
+| Status | Meaning |
+|---|---|
+| `seed` | Stub or placeholder — needs development |
+| `draft` | In progress, not yet reliable |
+| `active` | Current, maintained, trustworthy |
+| `review` | Flagged for review before promotion/merge |
+| `distilled` | Condensed from raw material — final form |
+| `archived` | No longer active but preserved |
+
+### Extended Fields by Type
+
+**Research / Reference:**
+```yaml
+---
+title: LLM Context Window Comparison
+created: 2026-02-19
+updated: 2026-02-19
+type: reference
+status: distilled
+tags: [llm, context-windows, ai]
+source: https://example.com/article
+confidence: high         # high | medium | low | unverified
+branch: research/llm-context-limits
+---
+```
+
+**Decision:**
+```yaml
+---
+title: Chose Porkbun for Domain Registration
+created: 2026-02-19
+updated: 2026-02-19
+type: decision
+status: active
+tags: [infrastructure, domains]
+decided_by: [Walt]
+revisit_date: 2027-02-19
+---
+```
+
+**Project:**
+```yaml
+---
+title: Website Redesign
+created: 2026-02-19
+updated: 2026-02-19
+type: project
+status: active
+tags: [website, design]
+branch: project/website-redesign
+phase: research          # research | planning | execution | review | complete
+owner: Walt
+---
+```
+
+**Process / SOP:**
+```yaml
+---
+title: Weekly Knowledge Review
+created: 2026-02-19
+updated: 2026-02-19
+type: process
+status: active
+tags: [maintenance, knowledge-management]
+frequency: weekly
+last_run: 2026-02-17
+---
+```
+
+**Financial:**
+```yaml
+---
+title: Anthropic Invoice Feb 2026
+created: 2026-02-19
+updated: 2026-02-19
+type: financial
+status: active
+tags: [invoices, anthropic, ai]
+amount: 103.34
+currency: USD
+vendor: Anthropic
+---
+```
+
+**Draft / Writing:**
+```yaml
+---
+title: Git Memory Protocol Blog Post
+created: 2026-02-19
+updated: 2026-02-19
+type: draft
+status: draft
+tags: [blog, knowledge-management]
+branch: draft/git-memory-blog
+target_date: 2026-03-01
+audience: developers, PKM community
+---
+```
+
+### Adapting Frontmatter to Your Project
+
+The core fields (`title`, `created`, `updated`, `type`, `status`, `tags`) are universal — keep them for every vault.
+
+The types and extended fields should match your project:
+
+**Software project vault** — Add types like `bug`, `feature`, `spike`, `adr` (architecture decision record). Add fields like `priority`, `assignee`, `pr_url`.
+
+**Content/media vault** — Add types like `script`, `outline`, `asset`. Add fields like `platform`, `publish_date`, `word_count`, `format`.
+
+**Client/consulting vault** — Add types like `client`, `engagement`, `deliverable`, `invoice`. Add fields like `client_name`, `due_date`, `billable_hours`.
+
+**Personal knowledge vault** — The defaults above are probably enough. Add `source` liberally for reference notes.
+
+**Team operations vault** — Add types like `policy`, `runbook`, `incident`, `retrospective`. Add fields like `team`, `severity`, `action_items`.
+
+**The rule:** Start with the defaults. Add custom types/fields only when you find yourself repeatedly wanting metadata that doesn't fit. Every field you add is a field someone has to fill out — keep it lean.
+
+### Dataview Query Examples
+
+Once notes have frontmatter, you can query them in Obsidian:
+
+```dataview
+TABLE status, updated
+FROM ""
+WHERE type = "reference" AND status != "archived"
+SORT updated DESC
+```
+
+```dataview
+LIST
+FROM ""
+WHERE status = "seed"
+SORT created ASC
+```
+
+```dataview
+TABLE phase, owner
+FROM ""
+WHERE type = "project" AND status = "active"
+```
+
+---
+
+## 3. Folder Structure
 
 Define your vault's top-level folders. Each folder gets a **commit strategy**: direct (living docs) or branch (exploratory work).
 
@@ -45,7 +235,7 @@ Define your vault's top-level folders. Each folder gets a **commit strategy**: d
 
 ---
 
-## 3. Branch Naming
+## 4. Branch Naming
 
 Format: `<type>/<kebab-case-descriptor>`
 
@@ -73,7 +263,7 @@ Format: `<type>/<kebab-case-descriptor>`
 
 ---
 
-## 4. Commit Messages
+## 5. Commit Messages
 
 Format: `<type>(<scope>): <what changed>`
 
@@ -120,7 +310,7 @@ merge-prep(research/competitor-analysis): removed draft scaffolding
 
 ---
 
-## 5. The Merge Protocol
+## 6. The Merge Protocol
 
 **Core principle:** The merge IS the cleanup. Don't plan to clean up after. Clean up before.
 
@@ -164,7 +354,7 @@ merge-prep(research/competitor-analysis): removed draft scaffolding
 
 ---
 
-## 6. Stale Branch Policy
+## 7. Stale Branch Policy
 
 | Age | Action |
 |---|---|
@@ -177,7 +367,7 @@ merge-prep(research/competitor-analysis): removed draft scaffolding
 
 ---
 
-## 7. Maintenance Cadence
+## 8. Maintenance Cadence
 
 ### Weekly (pick one session)
 - [ ] Review all open branches — merge or prune
@@ -197,7 +387,7 @@ merge-prep(research/competitor-analysis): removed draft scaffolding
 
 ---
 
-## 8. Git Hooks (Optional — Recommended)
+## 9. Git Hooks (Optional — Recommended)
 
 Place in `.githooks/` and run `git config core.hooksPath .githooks`.
 
@@ -222,7 +412,7 @@ Emergency bypass: `git merge --no-verify` (conscious decision, not accident).
 
 ---
 
-## 9. Quick Reference
+## 10. Quick Reference
 
 ### Branch or Direct?
 ```
@@ -255,7 +445,7 @@ merge-prep(branch): pre-merge cleanup
 
 ---
 
-## 10. Adapting This Template
+## 11. Adapting This Template
 
 1. **Copy** this file into your new vault's index folder
 2. **Fill in** Section 1 (identity) and Section 2 (folder structure)
